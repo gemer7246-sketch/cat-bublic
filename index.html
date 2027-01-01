@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Бублик Shorts Studio — Генератор видео</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #334155;
+    --primary: #f59e0b;
+    --primary-hover: #d97706;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --danger: #ef4444;
+    --success: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 16px; max-width: 600px; margin: 0 auto; padding-bottom: 60px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  h1 { font-size: 20px; display: flex; align-items: center; gap: 8px; }
+  .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .wallet-badge { background: var(--card); border: 1px solid var(--primary); padding: 6px 12px; border-radius: 20px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .admin-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; margin-left: 6px; }
+  .admin-btn.active { border-color: var(--success); color: var(--success); }
+
+  /* Ad Slot */
+  .ad-banner { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px dashed var(--primary); border-radius: 12px; padding: 12px; margin-bottom: 16px; text-align: center; display: none; }
+  .ad-banner.visible { display: block; }
+  .ad-tag { font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; display: block; }
+  .ad-title { font-weight: 700; font-size: 15px; color: var(--primary); margin-bottom: 4px; }
+  .ad-desc { font-size: 13px; color: var(--text); margin-bottom: 8px; }
+  .ad-link { display: inline-block; background: var(--primary); color: #000; font-weight: 700; font-size: 12px; padding: 6px 14px; border-radius: 6px; text-decoration: none; }
+
+  /* Sections */
+  .section { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--border); }
+  .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.5px; }
+  .grid-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .chip { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; transition: 0.15s; }
+  .chip.active { border-color: var(--primary); background: rgba(245, 158, 11, 0.15); color: var(--primary); }
+  
+  textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 12px; font-size: 14px; min-height: 110px; resize: vertical; line-height: 1.4; margin-top: 8px; }
+  textarea:focus { outline: none; border-color: var(--primary); }
+
+  .btn { width: 100%; padding: 12px; border-radius: 10px; border: none; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.15s; }
+  .btn-secondary { background: var(--card-hover); color: var(--text); margin-bottom: 8px; }
+  .btn-primary { background: var(--primary); color: #000; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-success { background: var(--success); color: #fff; margin-top: 8px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Canvas & Preview */
+  .preview-wrap { display: flex; flex-direction: column; align-items: center; margin-top: 12px; }
+  canvas { width: 220px; height: 391px; background: #000; border-radius: 12px; border: 2px solid var(--border); object-fit: contain; }
+  .status-bar { font-size: 13px; color: var(--primary); margin-top: 8px; text-align: center; min-height: 20px; }
+
+  /* Modals */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-title { font-size: 18px; font-weight: 700; }
+  .close-btn { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; }
+  
+  .input-group { margin-bottom: 12px; }
+  .input-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .input-group input, .input-group select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 8px; font-size: 14px; }
+  
+  .id-box { background: var(--bg); padding: 10px; border-radius: 8px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-family: monospace; font-size: 14px; margin-bottom: 12px; }
+  .copy-btn { background: var(--card-hover); border: none; color: var(--text); padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+  
+  .info-card { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); padding: 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
+  .file-input-wrap { margin-top: 8px; display: none; }
+  .file-input-wrap.visible { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🐱 Бублик Shorts Studio</h1>
+    <div class="subtitle">Вертикальные видео · 9:16 · Озвучка</div>
+  </div>
+  <div style="display:flex; align-items:center;">
+    <div class="wallet-badge" onclick="openModal('walletModal')" title="Баланс и пополнение">
+      🪙 <span id="coinDisplay">20</span>
+    </div>
+    <button class="admin-btn" id="adminToggleBtn" onclick="openAdmin()">⚙️ Админ</button>
+  </div>
+</header>
+
+<!-- Рекламный блок -->
+<div class="ad-banner" id="adBanner">
+  <span class="ad-tag">Реклама</span>
+  <div class="ad-title" id="adTitleView"></div>
+  <div class="ad-desc" id="adDescView"></div>
+  <a href="#" target="_blank" class="ad-link" id="adLinkView">Перейти</a>
+</div>
+
+<!-- 1. Профессия -->
+<div class="section">
+  <div class="section-title">1. Профессия Кота Бублика</div>
+  <div class="grid-btns" id="profList">
+    <button class="chip active" data-val="chef">👨‍🍳 Шеф-повар</button>
+    <button class="chip" data-val="barista">☕ Бариста</button>
+    <button class="chip" data-val="courier">📦 Курьер</button>
+    <button class="chip" data-val="it">💻 Ночной айтишник</button>
+    <button class="chip" data-val="boss">👔 Строгий босс</button>
+  </div>
+</div>
+
+<!-- 2. Сюжет -->
+<div class="section">
+  <div class="section-title">2. Шаблон сюжета</div>
+  <div class="grid-btns" id="plotList">
+    <button class="chip active" data-val="fail">Провал за 20 сек</button>
+    <button class="chip" data-val="twist">Плот-твист</button>
+    <button class="chip" data-val="speedrun">Спидран смены</button>
+    <button class="chip" data-val="loop">Бесконечная петля</button>
+  </div>
+</div>
+
+<!-- 3. Сценарий -->
+<div class="section">
+  <div class="section-title">3. Сценарий (каждая фраза с новой строки)</div>
+  <button class="btn btn-secondary" onclick="generateScript()">🎲 Сгенерировать новый сценарий</button>
+  <textarea id="scriptInput" placeholder="Нажмите «Сгенерировать новый сценарий» или напишите 4–7 коротких строк..."></textarea>
+</div>
+
+<!-- 4. Озвучка и темп -->
+<div class="section">
+  <div class="section-title">4. Озвучка и темп монтажа</div>
+  <div class="grid-btns" id="voiceList" style="margin-bottom:10px;">
+    <button class="chip active" data-val="mute">🔇 Без голоса (надёжно)</button>
+    <button class="chip" data-val="custom">🎵 Своё аудио (MP3/M4A)</button>
+    <button class="chip" data-val="tts_cat">🐱 Кот-пискля (ПК)</button>
+    <button class="chip" data-val="tts_man">🗣️ Мужской голос (ПК)</button>
+  </div>
+  <div class="file-input-wrap" id="audioUploadWrap">
+    <input type="file" id="audioFile" accept="audio/*" style="font-size:13px; color:var(--muted);">
+  </div>
+  <div class="grid-btns" id="paceList" style="margin-top:10px;">
+    <button class="chip active" data-val="fast">⚡ Резкий (Shorts)</button>
+    <button class="chip" data-val="normal">🎬 Средний темп</button>
+  </div>
+</div>
+
+<!-- 5. Генерация -->
+<div class="section">
+  <div class="section-title">5. Предпросмотр и рендер</div>
+  <button class="btn btn-secondary" onclick="previewVideo()">▶️ Посмотреть превью (Бесплатно)</button>
+  <button class="btn btn-primary" id="renderBtn" onclick="startRender()">⏺ Создать видео (<span id="costLabel">10</span> 🪙)</button>
+  
+  <div class="preview-wrap">
+    <canvas id="videoCanvas" width="540" height="960"></canvas>
+    <div class="status-bar" id="statusText">Готов к работе</div>
+    <a id="downloadLink" class="btn btn-success" style="display:none; text-decoration:none;" download="bublik-shorts.webm">⬇️ Сохранить видео</a>
+  </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО: КОШЕЛЁК И ПОПОЛНЕНИЕ -->
+<div class="modal-backdrop" id="walletModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🪙 Кошелёк Бублика</div>
+      <button class="close-btn" onclick="closeModal('walletModal')">&times;</button>
+    </div>
+    
+    <div class="info-card">
+      <div><strong>Ваш баланс:</strong> <span id="modalCoinBalance">20</span> монет</div>
+      <div><strong>Стоимость 1 видео:</strong> <span id="modalCost">10</span> монет</div>
+      <div style="font-size:12px; color:var(--muted); margin-top:4px;">Каждый день начисляется 20 бесплатных монет!</div>
+    </div>
+
+    <div class="input-group">
+      <label>Ваш уникальный ID (адрес для получения монет):</label>
+      <div class="id-box">
+        <span id="userAddressDisplay">BLK-0000</span>
+        <button class="copy-btn" onclick="copyAddress()">Копировать</button>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:14px;">Как купить больше монет?</div>
+    <div class="info-card" id="paymentInstructionsDisplay" style="background:rgba(16,185,129,0.1); border-color:rgba(16,185,129,0.3);">
+      Переведите оплату по реквизитам администратора и отправьте ему ваш ID в личные сообщения.
+    </div>
+
+    <div class="input-group">
+      <label>Ввести промокод / ваучер от администратора:</label>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="voucherInput" placeholder="Вставьте код...">
+        <button class="btn btn-primary" style="width:auto; padding:0 16px;" onclick="redeemVoucher()">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО: ВХОД ДЛЯ АДМИНА -->
+<div class="modal-backdrop" id="loginModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔐 Вход для администратора</div>
+      <button class="close-btn" onclick="closeModal('loginModal')">&times;</button>
+    </div>
+    <div class="input-group">
+      <label>Введите пароль администратора:</label>
+      <input type="password" id="adminPassInput" placeholder="Пароль...">
+    </div>
+    <button class="btn btn-primary" onclick="checkAdminLogin()">Войти</button>
+  </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО: ПАНЕЛЬ АДМИНА -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👑 Панель Администратора</div>
+      <button class="close-btn" onclick="closeModal('adminModal')">&times;</button>
+    </div>
+
+    <div class="info-card">
+      <strong>Статус:</strong> Вы вошли как Админ (Безлимитные монеты ∞)
+    </div>
+
+    <!-- Выдача монет пользователю -->
+    <div class="section-title">1. Выдать монеты пользователю по ID</div>
+    <div class="input-group">
+      <label>ID (адрес) пользователя (например, BLK-4821):</label>
+      <input type="text" id="targetUserId" placeholder="BLK-XXXX">
+    </div>
+    <div class="input-group">
+      <label>Сколько монет начислить:</label>
+      <input type="number" id="grantAmount" value="50">
+    </div>
+    <button class="btn btn-primary" onclick="generateVoucher()" style="margin-bottom:10px;">Создать код пополнения для ID</button>
+    <div id="generatedCodeBox" style="display:none; background:var(--bg); padding:10px; border-radius:8px; border:1px solid var(--success); margin-bottom:14px; font-size:13px;">
+      <div style="color:var(--muted); margin-bottom:4px;">Отправьте этот код пользователю:</div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="voucherResult" style="color:var(--success); font-family:monospace;"></strong>
+        <button class="copy-btn" onclick="copyVoucher()">Копировать</button>
+      </div>
+    </div>
+
+    <!-- Настройка реквизитов оплаты -->
+    <div class="section-title">2. Реквизиты для перевода денег</div>
+    <div class="input-group">
+      <label>Текст инструкции для покупателей (номер карты/кошелька и контакт):</label>
+      <textarea id="adminPayText" style="min-height:70px;"></textarea>
+    </div>
+
+    <!-- Настройка рекламы -->
+    <div class="section-title">3. Управление рекламой на сайте</div>
+    <div class="input-group">
+      <label>Статус рекламы:</label>
+      <select id="adEnabledSelect">
+        <option value="0">Выключена</option>
+        <option value="1">Включена (показывать всем)</option>
+      </select>
+    </div>
+    <div class="input-group">
+      <label>Заголовок рекламы:</label>
+      <input type="text" id="adTitleInput" placeholder="Например: Подпишись на Telegram Кота Бублика!">
+    </div>
+    <div class="input-group">
+      <label>Описание:</label>
+      <input type="text" id="adDescInput" placeholder="Новые мемы каждый день">
+    </div>
+    <div class="input-group">
+      <label>Ссылка (URL):</label>
+      <input type="text" id="adLinkInput" placeholder="https://t.me/...">
+    </div>
+
+    <button class="btn btn-success" onclick="saveAdminSettings()">💾 Сохранить все настройки</button>
+    <button class="btn btn-secondary" onclick="logoutAdmin()" style="margin-top:8px; color:var(--danger);">Выйти из админки</button>
+  </div>
+</div>
+
+<script>
+// === КОНФИГУРАЦИЯ И СОСТОЯНИЕ ===
+const ADMIN_PASS = "tipok2003";
+const DAILY_FREE_COINS = 20;
+const VIDEO_COST = 10;
+
+let state = {
+  isAdmin: localStorage.getItem('bublik_admin') === 'true',
+  userId: localStorage.getItem('bublik_uid') || generateUserId(),
+  coins: parseInt(localStorage.getItem('bublik_coins')),
+  lastDaily: localStorage.getItem('bublik_last_daily') || '',
+  usedVouchers: JSON.parse(localStorage.getItem('bublik_vouchers') || '[]'),
+  payText: localStorage.getItem('bublik_pay_text') || 'Для покупки монет переведите 100 сом / 100 руб по номеру +996 XXX XX-XX-XX (МБанк / О!Деньги / Сбер) и отправьте ваш ID в Telegram: @admin',
+  ad: JSON.parse(localStorage.getItem('bublik_ad') || '{"enabled":false,"title":"","desc":"","link":""}'),
+  prof: 'chef',
+  plot: 'fail',
+  voice: 'mute',
+  pace: 'fast'
+};
+
+function generateUserId() {
+  const id = 'BLK-' + Math.floor(1000 + Math.random() * 9000);
+  localStorage.setItem('bublik_uid', id);
+  return id;
+}
+
+// Ежедневное начисление 20 монет
+function checkDailyBonus() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (isNaN(state.coins)) {
+    state.coins = DAILY_FREE_COINS;
+    state.lastDaily = today;
+  } else if (state.lastDaily !== today) {
+    state.coins += DAILY_FREE_COINS;
+    state.lastDaily = today;
+    alert('🎉 Ежедневный бонус! Вам начислено +' + DAILY_FREE_COINS + ' монет.');
+  }
+  saveUserState();
+}
+
+function saveUserState() {
+  localStorage.setItem('bublik_coins', state.coins);
+  localStorage.setItem('bublik_last_daily', state.lastDaily);
+  localStorage.setItem('bublik_vouchers', JSON.stringify(state.usedVouchers));
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('coinDisplay').textContent = state.isAdmin ? '∞' : state.coins;
+  document.getElementById('modalCoinBalance').textContent = state.isAdmin ? '∞ (Админ)' : state.coins;
+  document.getElementById('userAddressDisplay').textContent = state.userId;
+  document.getElementById('paymentInstructionsDisplay').textContent = state.payText;
+  
+  const adminBtn = document.getElementById('adminToggleBtn');
+  if (state.isAdmin) {
+    adminBtn.textContent = '👑 Админ';
+    adminBtn.classList.add('active');
+  } else {
+    adminBtn.textContent = '⚙️ Админ';
+    adminBtn.classList.remove('active');
+  }
+
+  // Реклама
+  const banner = document.getElementById('adBanner');
+  if (state.ad && state.ad.enabled && state.ad.title) {
+    banner.classList.add('visible');
+    document.getElementById('adTitleView').textContent = state.ad.title;
+    document.getElementById('adDescView').textContent = state.ad.desc;
+    const linkEl = document.getElementById('adLinkView');
+    if (state.ad.link) {
+      linkEl.href = state.ad.link;
+      linkEl.style.display = 'inline-block';
+    } else {
+      linkEl.style.display = 'none';
+    }
+  } else {
+    banner.classList.remove('visible');
+  }
+}
+
+// === ВЫБОР ЧИПОВ ===
+function setupChips(containerId, stateKey) {
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state[stateKey] = btn.dataset.val;
+      if (stateKey === 'voice') {
+        document.getElementById('audioUploadWrap').classList.toggle('visible', state.voice === 'custom');
+      }
+    });
+  });
+}
+setupChips('profList', 'prof');
+setupChips('plotList', 'plot');
+setupChips('voiceList', 'voice');
+setupChips('paceList', 'pace');
+
+// === ГЕНЕРАТОР СЦЕНАРИЕВ ===
+const SCRIPTS = {
+  chef: {
+    fail: ["Шеф сказал: сделай идеальный стейк!", "Я включил плиту на максимум.", "Отвернулся на две секунды понюхать сметану.", "Пожарная сигнализация оценила прожарку.", "Теперь я ищу работу курьером."],
+    twist: ["Критик заказал фирменный суп Бублика.", "Я случайно уронил в кастрюлю вискас.", "Думал меня уволят на месте...", "Критик попросил добавки и дал звезду Мишлен!"],
+    speedrun: ["До закрытия 3 минуты, прилетел заказ на 10 пицц.", "Тесто летает по кухне быстрее света.", "Сыр, колбаса, духовка — готово за 40 секунд!", "Только забыл положить коробку под пиццу..."],
+    loop: ["Открываю холодильник — пусто.", "Закрываю, открываю снова — вдруг появилось?", "Всё ещё пусто.", "Ладно, проверю ещё разок..."]
+  },
+  barista: {
+    fail: ["Клиент попросил раф на кокосовом с пенкой.", "Я перепутал кнопки на кофемашине.", "Теперь вся кофейня в молочной пене.", "Зато лапки мягкие и пахнут ванилью."],
+    twist: ["Утром зашёл самый злой клиент.", "Я случайно нарисовал на пенке кривую лапу.", "Он молча смотрел в стакан 10 секунд...", "А потом оставил чаевые больше моей зарплаты!"],
+    speedrun: ["Очередь до двери, я один на смене.", "Левой лапой взбиваю молоко, правой пробиваю чек.", "45 стаканов за 15 минут!", "Правда, всем налил просто кипяток."],
+    loop: ["Налил себе кофе, чтобы проснуться.", "Забыл где поставил кружку.", "Налил ещё один кофе.", "Кажется, я слышу цвета..."]
+  },
+  courier: {
+    fail: ["Заказ: доставить торт на 15 этаж без лифта.", "Я поднялся за 4 минуты!", "Поскользнулся на коврике у самой двери.", "Теперь это авторский десерт «Развалины»."],
+    twist: ["Вез заказ в самый страшный район ночью.", "Из темноты вышли трое огромных псов.", "Я уже попрощался с жизнью...", "Оказалось, это они заказали 5 кг сосисок!"],
+    speedrun: ["До конца таймера 1 минута, до клиента 2 км.", "Включаю режим турбо-тыгыдык.", "Срезаю через дворы и крыши.", "Успел! Но перепутал подъезд."],
+    loop: ["Звоню в домофон — никто не открывает.", "Пишу клиенту — он не в сети.", "Звоню в домофон снова...", "Стою здесь с прошлого вторника."]
+  },
+  it: {
+    fail: ["Пятница, 23:59. Решил поправить одну строчку кода.", "Нажал «Обновить на сервере».", "Сайт лёг во всей стране.", "Притворяюсь, что я просто кот и не умею читать."],
+    twist: ["Заказчик сказал: «Сделай кнопку побольше».", "Я случайно удалил всю базу данных.", "Утром пришёл отчёт от клиента...", "«Гениальный минимализм, мы в восторге!»"],
+    speedrun: ["Дедлайн был вчера.", "Пью третью банку энергетика.", "Печатаю четырьмя лапами одновременно.", "Код работает, но никто не знает как."],
+    loop: ["Запустил код — выдало 1 ошибку.", "Исправил ошибку — стало 47 ошибок.", "Удалил исправление — теперь 120 ошибок.", "Пойду лучше посплю на клавиатуре."]
+  },
+  boss: {
+    fail: ["Собрал совещание, чтобы отчитать отдел.", "Включил презентацию на большой экран.", "Вместо графиков там видео, как я гоняюсь за хвостом.", "Совещание окончено, всем премия."],
+    twist: ["Сотрудник опоздал на 2 часа.", "Я уже приготовил приказ об увольнении.", "Он достал из пакета свежую рыбу...", "Назначил его своим заместителем."],
+    speedrun: ["Нужно проверить 100 отчётов за 5 минут.", "Читаю по диагонали.", "Ставлю печать лапой не глядя.", "Идеальная эффективность!"],
+    loop: ["Спрашиваю: «Где отчёт?»", "Отвечают: «Будет через 5 минут».", "Проходит час: «Где отчёт?»", "«Будет через 5 минут»..."]
+  }
+};
+
+function generateScript() {
+  const list = SCRIPTS[state.prof][state.plot];
+  document.getElementById('scriptInput').value = list.join('\n');
+}
+generateScript();
+
+// === АДМИНКА И ВАУЧЕРЫ ===
+function openAdmin() {
+  if (state.isAdmin) {
+    document.getElementById('adminPayText').value = state.payText;
+    document.getElementById('adEnabledSelect').value = state.ad.enabled ? "1" : "0";
+    document.getElementById('adTitleInput').value = state.ad.title || "";
+    document.getElementById('adDescInput').value = state.ad.desc || "";
+    document.getElementById('adLinkInput').value = state.ad.link || "";
+    openModal('adminModal');
+  } else {
+    openModal('loginModal');
+  }
+}
+
+function checkAdminLogin() {
+  const pass = document.getElementById('adminPassInput').value;
+  if (pass === ADMIN_PASS) {
+    state.isAdmin = true;
+    localStorage.setItem('bublik_admin', 'true');
+    document.getElementById('adminPassInput').value = '';
+    closeModal('loginModal');
+    updateUI();
+    openAdmin();
+  } else {
+    alert('❌ Неверный пароль!');
+  }
+}
+
+function logoutAdmin() {
+  state.isAdmin = false;
+  localStorage.removeItem('bublik_admin');
+  closeModal('adminModal');
+  updateUI();
+}
+
+function saveAdminSettings() {
+  state.payText = document.getElementById('adminPayText').value;
+  state.ad = {
+    enabled: document.getElementById('adEnabledSelect').value === "1",
+    title: document.getElementById('adTitleInput').value.trim(),
+    desc: document.getElementById('adDescInput').value.trim(),
+    link: document.getElementById('adLinkInput').value.trim()
+  };
+  localStorage.setItem('bublik_pay_text', state.payText);
+  localStorage.setItem('bublik_ad', JSON.stringify(state.ad));
+  updateUI();
+  closeModal('adminModal');
+  alert('✅ Настройки сохранены!');
+}
+
+// Генерация ваучера, привязанного к ID пользователя
+function generateVoucher() {
+  const uid = document.getElementById('targetUserId').value.trim().toUpperCase();
+  const amt = parseInt(document.getElementById('grantAmount').value);
+  if (!uid.startsWith('BLK-') || isNaN(amt) || amt <= 0) {
+    alert('Введите корректный ID пользователя (например, BLK-1234) и количество монет.');
+    return;
+  }
+  const nonce = Math.random().toString(36).substring(2, 6).toUpperCase();
+  const raw = `${uid}:${amt}:${nonce}`;
+  const sig = btoa(raw + ':' + ADMIN_PASS).replace(/=/g, '').slice(0, 8).toUpperCase();
+  const code = `${uid}-${amt}-${nonce}-${sig}`;
+  
+  document.getElementById('voucherResult').textContent = code;
+  document.getElementById('generatedCodeBox').style.display = 'block';
+}
+
+function redeemVoucher() {
+  const code = document.getElementById('voucherInput').value.trim().toUpperCase();
+  if (!code) return;
+  if (state.usedVouchers.includes(code)) {
+    alert('⚠️ Этот код уже был использован!');
+    return;
+  }
+  const parts = code.split('-'); // BLK, XXXX, AMT, NONCE, SIG
+  if (parts.length !== 5) {
+    alert('❌ Неверный формат кода.');
+    return;
+  }
+  const uid = `${parts[0]}-${parts[1]}`;
+  const amt = parseInt(parts[2]);
+  const nonce = parts[3];
+  const sig = parts[4];
+
+  if (uid !== state.userId) {
+    alert(`❌ Этот код выпущен для другого адреса (${uid}), а ваш адрес — ${state.userId}.`);
+    return;
+  }
+  const expectedSig = btoa(`${uid}:${amt}:${nonce}:${ADMIN_PASS}`).replace(/=/g, '').slice(0, 8).toUpperCase();
+  if (sig !== expectedSig || isNaN(amt)) {
+    alert('❌ Недействительный код!');
+    return;
+  }
+
+  state.usedVouchers.push(code);
+  state.coins += amt;
+  saveUserState();
+  document.getElementById('voucherInput').value = '';
+  alert(`🎉 Успешно! Начислено +${amt} монет.`);
+}
+
+// === РЕНДЕР ВИДЕО (CANVAS + MEDIARECORDER) ===
+const canvas = document.getElementById('videoCanvas');
+const ctx = canvas.getContext('2d');
+let isRendering = false;
+
+const PROF_COLORS = {
+  chef: ['#f59e0b', '#78350f'],
+  barista: ['#10b981', '#064e3b'],
+  courier: ['#3b82f6', '#1e3a8a'],
+  it: ['#8b5cf6', '#3b0764'],
+  boss: ['#ef4444', '#7f1d1d']
+};
+
+const PROF_EMOJI = {
+  chef: '👨‍🍳🐱',
+  barista: '☕🐱',
+  courier: '📦🐱',
+  it: '💻🐱',
+  boss: '👔🐱'
+};
+
+function drawFrame(lineText, lineIndex, totalLines, progress) {
+  const [c1, c2] = PROF_COLORS[state.prof];
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, c2);
+  grad.addColorStop(1, '#090d16');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Анимация пульсации кота
+  const scale = 1 + Math.sin(progress * Math.PI * 4) * 0.05;
+  ctx.save();
+  ctx.translate(canvas.width / 2, 280);
+  ctx.scale(scale, scale);
+  ctx.font = '110px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(PROF_EMOJI[state.prof], 0, 0);
+  ctx.restore();
+
+  // Прогресс-бар сверху
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.fillRect(30, 30, canvas.width - 60, 8);
+  ctx.fillStyle = c1;
+  const totalProg = (lineIndex + progress) / totalLines;
+  ctx.fillRect(30, 30, (canvas.width - 60) * totalProg, 8);
+
+  // Плашка текста
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(35, 430, canvas.width - 70, 340, 24);
+  ctx.fill();
+  ctx.strokeStyle = c1;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Перенос строк текста
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'center';
+  const words = lineText.split(' ');
+  let lines = [];
+  let current = '';
+  for (let w of words) {
+    if ((current + w).length > 20) {
+      lines.push(current.trim());
+      current = w + ' ';
+    } else {
+      current += w + ' ';
+    }
+  }
+  if (current) lines.push(current.trim());
+
+  const startY = 600 - ((lines.length - 1) * 24);
+  lines.forEach((l, i) => {
+    ctx.fillText(l, canvas.width / 2, startY + i * 48);
+  });
+
+  // Водяной знак
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('🐱 Бублик Shorts Studio', canvas.width / 2, 910);
+}
+
+function getScriptLines() {
+  return document.getElementById('scriptInput').value
+    .split('\n')
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+}
+
+async function runAnimation(record) {
+  if (isRendering) return;
+  const lines = getScriptLines();
+  if (lines.length === 0) {
+    alert('Сценарий пуст! Нажмите «Сгенерировать новый сценарий».');
+    return;
+  }
+
+  isRendering = true;
+  const status = document.getElementById('statusText');
+  const dlLink = document.getElementById('downloadLink');
+  dlLink.style.display = 'none';
+
+  const secPerLine = state.pace === 'fast' ? 2.0 : 3.2;
+  let recorder = null;
+  let chunks = [];
+  let audioEl = null;
+
+  try {
+    if (record) {
+      if (typeof MediaRecorder === 'undefined') {
+        throw new Error('Ваш браузер не поддерживает запись видео.');
+      }
+      const stream = canvas.captureStream(30);
+      
+      // Если загружено своё аудио
+      const fileInput = document.getElementById('audioFile');
+      if (state.voice === 'custom' && fileInput.files.length > 0) {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioEl = new Audio(URL.createObjectURL(fileInput.files[0]));
+        const src = audioCtx.createMediaElementSource(audioEl);
+        const dest = audioCtx.createMediaStreamDestination();
+        src.connect(dest);
+        src.connect(audioCtx.destination);
+        dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+        await audioEl.play();
+      }
+
+      const mimeTypes = ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
+      const mime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.start();
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      status.textContent = (record ? '⏺ Запись: ' : '▶️ Превью: ') + `кадр ${i + 1} из ${lines.length}`;
+      
+      // Синтез речи на ПК, если выбран
+      if (!record && (state.voice === 'tts_cat' || state.voice === 'tts_man') && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(lines[i]);
+        utter.lang = 'ru-RU';
+        utter.pitch = state.voice === 'tts_cat' ? 1.7 : 0.8;
+        window.speechSynthesis.speak(utter);
+      }
+
+      const start = performance.now();
+      const duration = secPerLine * 1000;
+      await new Promise(resolve => {
+        function step(now) {
+          const p = Math.min((now - start) / duration, 1);
+          drawFrame(lines[i], i, lines.length, p);
+          if (p < 1) requestAnimationFrame(step);
+          else resolve();
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    if (record && recorder) {
+      await new Promise(resolve => {
+        recorder.onstop = resolve;
+        recorder.stop();
+      });
+      if (audioEl) audioEl.pause();
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      dlLink.href = url;
+      dlLink.download = `bublik-${state.prof}-${Date.now()}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+      dlLink.style.display = 'flex';
+      status.textContent = '✅ Видео готово! Нажмите «Сохранить видео».';
+    } else {
+      status.textContent = '✅ Превью завершено.';
+    }
+  } catch (err) {
+    status.textContent = '❌ Ошибка: ' + err.message;
+    alert('Ошибка при создании видео: ' + err.message + '\nПопробуйте открыть сайт в Chrome на ПК или выбрать режим «Без голоса».');
+  } finally {
+    isRendering = false;
+  }
+}
+
+function previewVideo() {
+  runAnimation(false);
+}
+
+function startRender() {
+  if (!state.isAdmin) {
+    if (state.coins < VIDEO_COST) {
+      alert(`Недостаточно монет! Нужно ${VIDEO_COST} 🪙, у вас ${state.coins} 🪙.\nОткройте кошелёк в правом верхнем углу для пополнения.`);
+      openModal('walletModal');
+      return;
+    }
+    state.coins -= VIDEO_COST;
+    saveUserState();
+  }
+  runAnimation(true);
+}
+
+// === УТИЛИТЫ ===
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function copyAddress() {
+  navigator.clipboard.writeText(state.userId);
+  alert('Ваш ID скопирован: ' + state.userId);
+}
+function copyVoucher() {
+  const code = document.getElementById('voucherResult').textContent;
+  navigator.clipboard.writeText(code);
+  alert('Код пополнения скопирован!');
+}
+
+// Инициализация
+checkDailyBonus();
+drawFrame('Нажмите «Посмотреть превью» или «Создать видео»', 0, 1, 0);
+</script>
+</body>
+</html>
